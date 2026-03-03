@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Campus Event PM Simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --panel: #111827;
+    --border: #1e2d45;
+    --accent: #00e5ff;
+    --accent2: #ff4d6d;
+    --accent3: #a3e635;
+    --gold: #fbbf24;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --success: #22c55e;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Syne', sans-serif; min-height: 100vh; }
+  
+  /* HEADER */
+  header {
+    background: var(--panel);
+    border-bottom: 2px solid var(--accent);
+    padding: 16px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 0 30px rgba(0,229,255,0.12);
+  }
+  .logo { font-size: 1.1rem; font-weight: 800; letter-spacing: 0.08em; color: var(--accent); text-transform: uppercase; }
+  .logo span { color: var(--text); }
+  .hud { display: flex; gap: 20px; align-items: center; }
+  .stat-chip {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    padding: 5px 12px;
+    border-radius: 4px;
+    border: 1px solid;
+  }
+  .stat-chip.budget { border-color: var(--accent3); color: var(--accent3); }
+  .stat-chip.risk   { border-color: var(--accent2); color: var(--accent2); }
+  .stat-chip.score  { border-color: var(--gold); color: var(--gold); background: rgba(251,191,36,0.08); }
+  .stat-chip.phase  { border-color: var(--accent); color: var(--accent); background: rgba(0,229,255,0.06); }
+
+  /* MAIN LAYOUT */
+  .container { max-width: 1100px; margin: 0 auto; padding: 32px 20px; }
+
+  /* SCREENS */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* HERO */
+  .hero { text-align: center; padding: 48px 20px 40px; }
+  .hero h1 { font-size: clamp(2rem,5vw,3.5rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; margin-bottom: 16px; }
+  .hero h1 .line1 { color: var(--text); }
+  .hero h1 .line2 { color: var(--accent); }
+  .hero p { color: var(--muted); font-size: 1.05rem; max-width: 560px; margin: 0 auto 36px; line-height: 1.6; }
+  .big-btn {
+    display: inline-block;
+    padding: 14px 40px;
+    background: var(--accent);
+    color: #000;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    border: none; cursor: pointer; border-radius: 4px;
+    transition: all 0.2s;
+    box-shadow: 0 0 24px rgba(0,229,255,0.35);
+  }
+  .big-btn:hover { background: #33eaff; transform: translateY(-2px); box-shadow: 0 0 40px rgba(0,229,255,0.5); }
+  .big-btn.danger { background: var(--accent2); color: #fff; box-shadow: 0 0 24px rgba(255,77,109,0.35); }
+  .big-btn.danger:hover { background: #ff6b85; box-shadow: 0 0 40px rgba(255,77,109,0.5); }
+  .big-btn.green { background: var(--accent3); box-shadow: 0 0 24px rgba(163,230,53,0.3); }
+  .big-btn.green:hover { background: #bef264; box-shadow: 0 0 40px rgba(163,230,53,0.45); }
+
+  /* GRID CARDS */
+  .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 32px; }
+  .info-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .info-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  }
+  .info-card.blue::before { background: var(--accent); }
+  .info-card.red::before  { background: var(--accent2); }
+  .info-card.green::before { background: var(--accent3); }
+  .info-card.gold::before { background: var(--gold); }
+  .info-card h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 8px; }
+  .info-card p { font-size: 0.95rem; line-height: 1.5; color: var(--text); }
+
+  /* EVENT SELECTION */
+  .section-title {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--muted);
+    margin-bottom: 16px;
+    font-family: 'Space Mono', monospace;
+  }
+  .event-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .event-btn {
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 20px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.18s;
+    line-height: 1.4;
+  }
+  .event-btn:hover, .event-btn.selected {
+    border-color: var(--accent);
+    background: rgba(0,229,255,0.06);
+    color: var(--accent);
+    box-shadow: 0 0 16px rgba(0,229,255,0.15);
+  }
+  .event-icon { font-size: 1.6rem; display: block; margin-bottom: 8px; }
+
+  /* ROLE ASSIGNMENTS */
+  .role-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .role-card {
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 18px;
+  }
+  .role-card h4 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); margin-bottom: 6px; }
+  .role-card p { font-size: 0.82rem; color: var(--muted); line-height: 1.45; }
+  .role-input {
+    width: 100%; margin-top: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.82rem;
+    padding: 8px 10px;
+    border-radius: 4px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .role-input:focus { border-color: var(--accent); }
+
+  /* PHASE NAV */
+  .phase-nav {
+    display: flex; gap: 6px; margin-bottom: 32px; flex-wrap: wrap;
+  }
+  .phase-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--border);
+    transition: all 0.2s;
+  }
+  .phase-dot.done { background: var(--accent3); }
+  .phase-dot.active { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+  /* TASK BOARD */
+  .task-phase-header {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    margin: 24px 0 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .task-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: 6px;
+    transition: border-color 0.15s;
+    cursor: pointer;
+  }
+  .task-row:hover { border-color: var(--muted); }
+  .task-row.done { opacity: 0.45; border-color: var(--success); }
+  .task-row.done .task-name { text-decoration: line-through; }
+  .task-check {
+    width: 18px; height: 18px; border-radius: 3px;
+    border: 1.5px solid var(--muted);
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem; color: transparent;
+    transition: all 0.15s;
+  }
+  .task-row.done .task-check { background: var(--success); border-color: var(--success); color: #000; }
+  .task-name { flex: 1; font-size: 0.88rem; }
+  .task-owner {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem; color: var(--accent);
+    background: rgba(0,229,255,0.08);
+    padding: 2px 7px; border-radius: 3px;
+  }
+  .task-cost { font-family: 'Space Mono', monospace; font-size: 0.7rem; color: var(--accent3); }
+
+  /* BUDGET TABLE */
+  .budget-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  .budget-table th {
+    font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--muted); font-family: 'Space Mono', monospace;
+    padding: 8px 12px; text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  .budget-table td {
+    padding: 9px 12px; font-size: 0.85rem;
+    border-bottom: 1px solid rgba(30,45,69,0.6);
+  }
+  .budget-table tr:last-child td { border-bottom: none; }
+  .budget-table .total-row td { font-weight: 700; color: var(--gold); border-top: 1px solid var(--border); }
+  .budget-table .over { color: var(--danger); }
+  .budget-table .ok { color: var(--success); }
+
+  /* RISK REGISTER */
+  .risk-item {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 10px;
+    align-items: start;
+  }
+  .risk-name { font-size: 0.9rem; font-weight: 600; }
+  .risk-desc { font-size: 0.8rem; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+  .badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.06em;
+    padding: 3px 7px; border-radius: 3px; font-weight: 700;
+  }
+  .badge.H { background: rgba(239,68,68,0.15); color: var(--danger); border: 1px solid var(--danger); }
+  .badge.M { background: rgba(245,158,11,0.15); color: var(--warn); border: 1px solid var(--warn); }
+  .badge.L { background: rgba(34,197,94,0.15); color: var(--success); border: 1px solid var(--success); }
+
+  /* COMMS PLAN */
+  .comms-row {
+    display: grid;
+    grid-template-columns: 1.5fr 2fr 1fr 1fr;
+    gap: 10px;
+    padding: 10px 12px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: 6px;
+    font-size: 0.83rem;
+  }
+  .comms-row.header { font-size: 0.65rem; font-family: 'Space Mono', monospace; color: var(--muted); text-transform: uppercase; background: transparent; border-color: transparent; padding-bottom: 2px; }
+
+  /* SIMULATION */
+  .sim-card {
+    background: var(--panel);
+    border: 2px solid var(--accent2);
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 20px;
+    box-shadow: 0 0 30px rgba(255,77,109,0.12);
+  }
+  .sim-card h2 { font-size: 1.3rem; color: var(--accent2); margin-bottom: 10px; }
+  .sim-card .event-desc { color: var(--text); font-size: 0.95rem; line-height: 1.6; margin-bottom: 20px; }
+  .choice-list { display: flex; flex-direction: column; gap: 10px; }
+  .choice-btn {
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    padding: 14px 18px;
+    border-radius: 6px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.18s;
+    line-height: 1.4;
+  }
+  .choice-btn:hover:not(:disabled) { border-color: var(--accent); background: rgba(0,229,255,0.05); }
+  .choice-btn.selected-good { border-color: var(--success); background: rgba(34,197,94,0.08); color: var(--success); }
+  .choice-btn.selected-bad  { border-color: var(--danger); background: rgba(239,68,68,0.08); color: var(--danger); }
+  .choice-btn.selected-ok   { border-color: var(--warn); background: rgba(245,158,11,0.08); color: var(--warn); }
+  .choice-btn:disabled { cursor: default; }
+  .feedback-box {
+    margin-top: 16px;
+    padding: 14px 18px;
+    border-radius: 6px;
+    font-size: 0.88rem;
+    line-height: 1.55;
+  }
+  .feedback-box.good { background: rgba(34,197,94,0.1); border: 1px solid var(--success); color: #86efac; }
+  .feedback-box.bad  { background: rgba(239,68,68,0.1); border: 1px solid var(--danger); color: #fca5a5; }
+  .feedback-box.ok   { background: rgba(245,158,11,0.1); border: 1px solid var(--warn); color: #fde68a; }
+
+  /* PROGRESS BAR */
+  .progress-bar-wrap { background: var(--border); border-radius: 100px; height: 6px; margin: 10px 0 20px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; border-radius: 100px; background: var(--accent); transition: width 0.4s ease; }
+
+  /* SCORECARD */
+  .score-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin: 24px 0; }
+  .score-item { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 18px; text-align: center; }
+  .score-item .pts { font-size: 2rem; font-weight: 800; font-family: 'Space Mono', monospace; }
+  .score-item .label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-top: 4px; }
+
+  /* CHANGE REQUEST */
+  .cr-box {
+    background: var(--panel);
+    border: 1.5px solid var(--gold);
+    border-radius: 8px;
+    padding: 20px;
+    margin-top: 16px;
+  }
+  .cr-box h4 { color: var(--gold); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 12px; }
+  .cr-field { display: flex; gap: 12px; margin-bottom: 8px; font-size: 0.83rem; }
+  .cr-field .key { color: var(--muted); min-width: 120px; flex-shrink: 0; }
+  .cr-field .val { color: var(--text); }
+
+  /* UTILITY */
+  .mt-8  { margin-top: 8px; }
+  .mt-16 { margin-top: 16px; }
+  .mt-24 { margin-top: 24px; }
+  .mt-32 { margin-top: 32px; }
+  .flex { display: flex; }
+  .gap-12 { gap: 12px; }
+  .flex-end { justify-content: flex-end; }
+  .flex-between { justify-content: space-between; align-items: center; }
+  .text-muted { color: var(--muted); }
+  .text-accent { color: var(--accent); }
+  .text-sm { font-size: 0.8rem; }
+  .mono { font-family: 'Space Mono', monospace; }
+
+  hr.divider { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+
+  /* INTRO FEATURES LIST */
+  .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 36px 0 44px; text-align: left; }
+  .feature-item { display: flex; gap: 12px; align-items: flex-start; }
+  .feature-icon { font-size: 1.4rem; flex-shrink: 0; margin-top: 2px; }
+  .feature-item h4 { font-size: 0.88rem; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+  .feature-item p { font-size: 0.78rem; color: var(--muted); line-height: 1.45; }
+
+  @keyframes pulse { 0%,100%{box-shadow:0 0 14px rgba(0,229,255,0.25)} 50%{box-shadow:0 0 28px rgba(0,229,255,0.5)} }
+  .pulse { animation: pulse 2.5s ease-in-out infinite; }
+
+  /* REFLECTION AREA */
+  .reflect-area {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.87rem;
+    padding: 12px 14px;
+    border-radius: 6px;
+    outline: none;
+    resize: vertical;
+    min-height: 90px;
+    margin-top: 8px;
+  }
+  .reflect-area:focus { border-color: var(--accent); }
+  .reflect-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 14px; }
+
+  /* Timer */
+  .timer-box {
+    font-family: 'Space Mono', monospace;
+    font-size: 1.1rem;
+    color: var(--accent2);
+    background: rgba(255,77,109,0.08);
+    border: 1px solid var(--accent2);
+    border-radius: 6px;
+    padding: 6px 14px;
+    letter-spacing: 0.05em;
+  }
+
+  @media (max-width: 640px) {
+    .hud { gap: 8px; }
+    .stat-chip { font-size: 0.65rem; padding: 4px 8px; }
+    .comms-row { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">PM<span>Sim</span> — Campus Events</div>
+  <div class="hud">
+    <div class="stat-chip phase" id="hud-phase">SETUP</div>
+    <div class="stat-chip budget" id="hud-budget">$0 / $500</div>
+    <div class="stat-chip risk" id="hud-risk">Risk: LOW</div>
+    <div class="stat-chip score" id="hud-score">0 pts</div>
+  </div>
+</header>
+
+<!-- ===== SCREEN 0: INTRO ===== -->
+<div id="screen-intro" class="screen active">
+  <div class="container">
+    <div class="hero">
+      <h1><span class="line1">Campus Event</span><br/><span class="line2">Project Management Simulator</span></h1>
+      <p>Plan, manage, and survive a real campus event. Handle budgets, assign roles, navigate risks, and respond to surprise situations — just like a real project manager.</p>
+      <button class="big-btn pulse" onclick="goTo('screen-setup')">Launch Simulation →</button>
+    </div>
+
+    <div class="features">
+      <div class="feature-item">
+        <div class="feature-icon">🎯</div>
+        <div><h4>8 PM Competencies</h4><p>Scope, schedule, budget, risk, comms, change control & more</p></div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-icon">⚡</div>
+        <div><h4>Live Surprise Events</h4><p>Respond to unexpected crises: room cancellations, budget cuts, speaker no-shows</p></div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-icon">📊</div>
+        <div><h4>Real Scoring</h4><p>Points tied to your course rubric — 250 points maximum</p></div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-icon">🔄</div>
+        <div><h4>Change Control</h4><p>Log formal change requests when reality forces a pivot</p></div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-icon">👥</div>
+        <div><h4>4 Team Roles</h4><p>Project Lead, Operations, Marketing, Finance & Risk</p></div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-icon">🏆</div>
+        <div><h4>Final Debrief</h4><p>Detailed scorecard with PM lessons learned</p></div>
+      </div>
+    </div>
+
+    <div class="cards-grid">
+      <div class="info-card blue"><h3>Based On</h3><p>Campus Event Project Management Group Project Requirements — Business Project Management Course</p></div>
+      <div class="info-card red"><h3>Playtime</h3><p>Approx. 15–25 minutes per full run. Replay with different events & choices.</p></div>
+      <div class="info-card green"><h3>Learning Goals</h3><p>Scope planning, risk thinking, stakeholder comms, budget management, change control</p></div>
+      <div class="info-card gold"><h3>How to Win</h3><p>Make sound PM decisions, complete tasks, keep budget under control, handle surprises well.</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SCREEN 1: SETUP ===== -->
+<div id="screen-setup" class="screen">
+  <div class="container">
+    <div class="section-title">Step 1 of 6 — Event Selection</div>
+    <h2 style="font-size:1.6rem;font-weight:800;margin-bottom:8px;">Choose Your Event Type</h2>
+    <p class="text-muted text-sm" style="margin-bottom:24px;">Your choice determines your budget, task list, and the kinds of surprises you'll face.</p>
+
+    <div class="event-grid" id="event-grid">
+      <button class="event-btn" data-event="0" onclick="selectEvent(0)"><span class="event-icon">🎪</span>Student Club Recruitment Fair<br/><span style="font-size:0.75rem;color:var(--muted);font-weight:400;">Budget: $200 • Complexity: Medium</span></button>
+      <button class="event-btn" data-event="1" onclick="selectEvent(1)"><span class="event-icon">🎤</span>Guest Speaker / Alumni Panel<br/><span style="font-size:0.75rem;color:var(--muted);font-weight:400;">Budget: $300 • Complexity: High</span></button>
+      <button class="event-btn" data-event="2" onclick="selectEvent(2)"><span class="event-icon">💼</span>Career Workshop (Resume/Excel)<br/><span style="font-size:0.75rem;color:var(--muted);font-weight:400;">Budget: $150 • Complexity: Low</span></button>
+      <button class="event-btn" data-event="3" onclick="selectEvent(3)"><span class="event-icon">🎭</span>Cultural Night / Game Night<br/><span style="font-size:0.75rem;color:var(--muted);font-weight:400;">Budget: $350 • Complexity: Medium</span></button>
+      <button class="event-btn" data-event="4" onclick="selectEvent(4)"><span class="event-icon">❤️</span>Charity Fundraiser (Bake Sale)<br/><span style="font-size:0.75rem;color:var(--muted);font-weight:400;">Budget: $100 • Complexity: Low</span></button>
+      <button class="event-btn" data-event="5" onclick="selectEvent(5)"><span class="event-icon">🏆</span>Trivia / Pitch Competition<br/><span style="font-size:0.75rem;color:var(--muted);font-weight:400;">Budget: $250 • Complexity: High</span></button>
+    </div>
+
+    <hr class="divider"/>
+    <div class="section-title">Assign Team Roles</div>
+    <div class="role-grid">
+      <div class="role-card">
+        <h4>📋 Project Lead</h4>
+        <p>Integration, meeting facilitation, final submission. Keeps team aligned.</p>
+        <input class="role-input" id="role-lead" type="text" placeholder="Student name…"/>
+      </div>
+      <div class="role-card">
+        <h4>🏗️ Operations Lead</h4>
+        <p>Location, equipment, day-of run sheet. Makes logistics happen.</p>
+        <input class="role-input" id="role-ops" type="text" placeholder="Student name…"/>
+      </div>
+      <div class="role-card">
+        <h4>📣 Marketing Lead</h4>
+        <p>Promotion, outreach, and messaging to attract attendees.</p>
+        <input class="role-input" id="role-mkt" type="text" placeholder="Student name…"/>
+      </div>
+      <div class="role-card">
+        <h4>💰 Finance & Risk Lead</h4>
+        <p>Budget, purchasing plan, risk register, and backup plans.</p>
+        <input class="role-input" id="role-fin" type="text" placeholder="Student name…"/>
+      </div>
+    </div>
+
+    <div class="flex flex-end mt-24" style="gap:12px;">
+      <button class="big-btn" onclick="startSim()">Begin Planning →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SCREEN 2: TASK PLAN ===== -->
+<div id="screen-tasks" class="screen">
+  <div class="container">
+    <div class="flex flex-between">
+      <div>
+        <div class="section-title">Phase 2 — Scope & Task Plan</div>
+        <h2 style="font-size:1.4rem;font-weight:800;">Complete Your Task Checklist</h2>
+        <p class="text-muted text-sm mt-8">Check off tasks as you simulate completing them. Aim to complete at least 20 before the event day.</p>
+      </div>
+      <div id="task-timer" class="timer-box" style="display:none"></div>
+    </div>
+
+    <div class="progress-bar-wrap mt-16">
+      <div class="progress-bar-fill" id="task-progress" style="width:0%"></div>
+    </div>
+    <div class="text-sm text-muted mono" id="task-count">0 / 0 tasks complete</div>
+
+    <div id="task-list" class="mt-16"></div>
+
+    <div class="flex flex-end mt-24">
+      <button class="big-btn" onclick="goTo('screen-budget')">Next: Budget Plan →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SCREEN 3: BUDGET ===== -->
+<div id="screen-budget" class="screen">
+  <div class="container">
+    <div class="section-title">Phase 3 — Budget Plan</div>
+    <h2 style="font-size:1.4rem;font-weight:800;margin-bottom:8px;">Manage Your Event Budget</h2>
+    <p class="text-muted text-sm" style="margin-bottom:20px;">Review your projected costs. Make smart cost-saving decisions to stay under budget. Points are awarded for finishing under budget.</p>
+
+    <div id="budget-panel"></div>
+
+    <div class="mt-24">
+      <div class="section-title">Cost-Saving Decisions</div>
+      <div id="cost-saving-choices"></div>
+    </div>
+
+    <div class="flex flex-end mt-24">
+      <button class="big-btn" onclick="goTo('screen-risk')">Next: Risk Register →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SCREEN 4: RISK ===== -->
+<div id="screen-risk" class="screen">
+  <div class="container">
+    <div class="section-title">Phase 4 — Risk & Backup Plan</div>
+    <h2 style="font-size:1.4rem;font-weight:800;margin-bottom:8px;">Identify & Rate Risks</h2>
+    <p class="text-muted text-sm" style="margin-bottom:20px;">Review your risk register. For each High-likelihood risk, choose a mitigation strategy. Your choices affect your Simulation score.</p>
+    <div id="risk-panel"></div>
+    <div class="flex flex-end mt-24">
+      <button class="big-btn" onclick="goTo('screen-comms')">Next: Comms Plan →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SCREEN 5: COMMS ===== -->
+<div id="screen-comms" class="screen">
+  <div class="container">
+    <div class="section-title">Phase 5 — Communication Plan</div>
+    <h2 style="font-size:1.4rem;font-weight:800;margin-bottom:8px;">Who Needs to Know What?</h2>
+    <p class="text-muted text-sm" style="margin-bottom:20px;">A communication plan ensures no stakeholder is surprised. Review your plan, then approve or adjust each communication.</p>
+    <div id="comms-panel"></div>
+    <div class="flex flex-end mt-24">
+      <button class="big-btn" onclick="goTo('screen-sim')">🎯 Start Tabletop Simulation →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SCREEN 6: SIMULATION ===== -->
+<div id="screen-sim" class="screen">
+  <div class="container">
+    <div class="section-title">Phase 6 — Tabletop Simulation</div>
+    <h2 style="font-size:1.4rem;font-weight:800;margin-bottom:4px;">Surprise Events Are Live</h2>
+    <p class="text-muted text-sm" style="margin-bottom:20px;">Your instructor has triggered real-world complications. Respond using your PM skills. Every decision affects your score.</p>
+    <div id="sim-events"></div>
+    <div class="flex flex-end mt-24">
+      <button class="big-btn" id="sim-finish-btn" onclick="goTo('screen-results')" style="display:none">View Final Scorecard →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SCREEN 7: RESULTS ===== -->
+<div id="screen-results" class="screen">
+  <div class="container" style="text-align:center;">
+    <div class="section-title" style="text-align:center">Final Report — Debrief</div>
+    <h2 style="font-size:1.8rem;font-weight:800;margin-bottom:6px;">Simulation Complete!</h2>
+    <p class="text-muted text-sm" style="margin-bottom:32px;">Here's how your team performed across all PM competencies.</p>
+
+    <div class="score-grid" id="score-breakdown"></div>
+
+    <div style="margin:28px auto;max-width:400px;background:var(--panel);border:2px solid var(--gold);border-radius:12px;padding:24px;">
+      <div style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.12em;color:var(--muted);margin-bottom:8px;">TOTAL SCORE</div>
+      <div id="total-score-display" style="font-size:3.5rem;font-weight:800;font-family:'Space Mono',monospace;color:var(--gold);">0</div>
+      <div style="font-size:0.8rem;color:var(--muted);margin-top:4px;">out of 250 points</div>
+    </div>
+
+    <div id="grade-badge" style="margin-bottom:28px;"></div>
+
+    <div id="cr-summary" style="text-align:left;margin-bottom:24px;"></div>
+
+    <div style="text-align:left;margin-bottom:20px;">
+      <div class="section-title">Team Reflection</div>
+      <div class="reflect-label">What went well this simulation?</div>
+      <textarea class="reflect-area" placeholder="Write your team reflection here…"></textarea>
+      <div class="reflect-label">What would you do differently as a Project Manager?</div>
+      <textarea class="reflect-area" placeholder="Individual lessons learned…"></textarea>
+    </div>
+
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:12px;">
+      <button class="big-btn green" onclick="window.print()">🖨 Print Report</button>
+      <button class="big-btn" onclick="restartGame()">↩ Play Again</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== GAME DATA =====
+const EVENTS = [
+  {
+    name: "Student Club Recruitment Fair",
+    budget: 200,
+    tasks: [
+      {phase:"BEFORE",name:"Book table/booth location with Student Affairs",owner:"ops",cost:0},
+      {phase:"BEFORE",name:"Design flyers and social media posts",owner:"mkt",cost:15},
+      {phase:"BEFORE",name:"Order banners and signage",owner:"mkt",cost:40},
+      {phase:"BEFORE",name:"Confirm vendor/club booth assignments",owner:"lead",cost:0},
+      {phase:"BEFORE",name:"Print sign-up sheets and handouts",owner:"mkt",cost:10},
+      {phase:"BEFORE",name:"Arrange power outlets / extension cords",owner:"ops",cost:5},
+      {phase:"BEFORE",name:"Email all registered clubs with logistics",owner:"lead",cost:0},
+      {phase:"BEFORE",name:"Prepare risk register and backup room",owner:"fin",cost:0},
+      {phase:"BEFORE",name:"Buy refreshments for volunteers",owner:"fin",cost:30},
+      {phase:"BEFORE",name:"Create day-of run sheet",owner:"ops",cost:0},
+      {phase:"DURING",name:"Set up booths and signage (T-90 min)",owner:"ops",cost:0},
+      {phase:"DURING",name:"Welcome attendees and direct traffic",owner:"lead",cost:0},
+      {phase:"DURING",name:"Manage social media live updates",owner:"mkt",cost:0},
+      {phase:"DURING",name:"Monitor budget spending vs actuals",owner:"fin",cost:0},
+      {phase:"DURING",name:"Resolve any booth conflicts immediately",owner:"lead",cost:0},
+      {phase:"AFTER",name:"Collect sign-up data and attendance count",owner:"lead",cost:0},
+      {phase:"AFTER",name:"Send thank-you emails to clubs and staff",owner:"mkt",cost:0},
+      {phase:"AFTER",name:"Reconcile budget actuals",owner:"fin",cost:0},
+      {phase:"AFTER",name:"Write lessons learned document",owner:"lead",cost:0},
+      {phase:"AFTER",name:"Return borrowed equipment",owner:"ops",cost:0},
+    ],
+    risks:[
+      {name:"Venue double-booked",like:"H",impact:"H",prevention:"Confirm in writing 2 weeks prior",backup:"Reserve alternate room at booking"},
+      {name:"Low student attendance",like:"M",impact:"M",prevention:"Post on all social channels, send reminders",backup:"Extend event 30 min, add walk-up prizes"},
+      {name:"Club no-show",like:"M",impact:"L",prevention:"Confirmation email 48h before",backup:"Combine booths, cover gap with sponsor"},
+      {name:"Tech/power failure",like:"L",impact:"M",prevention:"Test extension cords day before",backup:"Use battery-powered displays"},
+      {name:"Weather disruption (outdoor)",like:"L",impact:"H",prevention:"Monitor forecast, book indoor backup",backup:"Move indoors with 24h notice"},
+      {name:"Budget overrun",like:"M",impact:"M",prevention:"Track all purchases against budget weekly",backup:"Reduce signage quantity"},
+      {name:"Volunteer cancels last minute",like:"M",impact:"M",prevention:"Recruit 2 extra volunteers as buffer",backup:"Reassign tasks across present team"},
+      {name:"Printing vendor delays",like:"L",impact:"M",prevention:"Order 1 week early",backup:"Use campus print services as fallback"},
+    ],
+    comms:[
+      {audience:"Student Affairs Office",message:"Event scope, logistics, and approval",channel:"Email + Meeting",when:"T-4 weeks",owner:"Lead"},
+      {audience:"Participating Clubs",message:"Booth assignment, setup time, rules",channel:"Email",when:"T-2 weeks",owner:"Ops"},
+      {audience:"Student Body",message:"Promotional announcement",channel:"IG/Flyers/LMS",when:"T-1 week",owner:"Mkt"},
+      {audience:"Volunteers",message:"Roles, timing, day-of run sheet",channel:"Group chat",when:"T-3 days",owner:"Ops"},
+      {audience:"Faculty Advisor",message:"Status update and final headcount",channel:"Email",when:"T-1 day",owner:"Lead"},
+    ],
+    surprises:[
+      {
+        title:"🚨 ROOM CANCELLATION",
+        desc:"Two hours before the fair, Facilities calls to say your reserved room has been double-booked for a last-minute departmental exam. 60 clubs are already packing up their materials.",
+        choices:[
+          {label:"Activate your backup room that you pre-reserved during risk planning.",quality:"good",pts:20,feedback:"Excellent! Because you identified this risk and reserved a backup, you execute the room swap in 30 minutes. Clubs are notified via your group chat. The event starts only 15 minutes late. Full marks for risk mitigation."},
+          {label:"Negotiate loudly with the Facilities manager to reclaim the room.",quality:"bad",pts:5,feedback:"The confrontation wastes 45 minutes and damages your relationship with Facilities. The event starts an hour late. Some clubs left already. No backup was activated."},
+          {label:"Quickly survey the building and improvise a hallway setup.",quality:"ok",pts:12,feedback:"Creative thinking, but the hallway is noisy and cramped. Some clubs can't fit. Attendance suffers. A formal backup plan would have been much smoother."},
+        ],
+        crTitle:"Room Change - Emergency Rebooking",
+        crImpact:"Scope: reduced to 45 clubs. Time: +1h delay. Cost: $0 extra. Quality: slight impact on atmosphere."
+      },
+      {
+        title:"⚠️ BUDGET CUT",
+        desc:"Your department advisor emails 10 days before the event: the approved $200 budget has been cut to $120 due to semester-end cost controls. You have already spent $70 on signage.",
+        choices:[
+          {label:"Log a formal Change Request, then renegotiate with vendors to reduce orders.",quality:"good",pts:18,feedback:"Textbook change control! You document the impact, get approval, and call the banner vendor to cancel extra copies. You stay at $115 — under the new limit. Your risk register already had 'budget cut' as a risk so you had a plan."},
+          {label:"Ignore the cut and spend the original $200, explaining later.",quality:"bad",pts:2,feedback:"The advisor escalates to the department chair. Your team receives a formal warning and must personally cover the $80 overage. Change control exists for exactly this reason."},
+          {label:"Cancel the refreshments and printed materials entirely to stay under $120.",quality:"ok",pts:10,feedback:"You stay within budget, but the event feels bare. Attendance drops 20% without visible promotion. A balanced cut across items and a CR submission would have been better."},
+        ],
+        crTitle:"Budget Reduction - Scope Adjustment",
+        crImpact:"Cost: reduced by $80. Scope: signage quantity halved, refreshments reduced. Quality: moderate impact."
+      }
+    ]
+  },
+  {
+    name: "Guest Speaker / Alumni Panel",
+    budget: 300,
+    tasks: [
+      {phase:"BEFORE",name:"Identify and contact 3 speaker candidates",owner:"lead",cost:0},
+      {phase:"BEFORE",name:"Confirm speaker availability and A/V needs",owner:"ops",cost:0},
+      {phase:"BEFORE",name:"Book lecture hall or large meeting room",owner:"ops",cost:0},
+      {phase:"BEFORE",name:"Design event poster and LinkedIn promo",owner:"mkt",cost:20},
+      {phase:"BEFORE",name:"Send formal speaker confirmation letter",owner:"lead",cost:0},
+      {phase:"BEFORE",name:"Arrange catering/refreshments",owner:"fin",cost:80},
+      {phase:"BEFORE",name:"Set up registration/RSVP form online",owner:"mkt",cost:0},
+      {phase:"BEFORE",name:"Test projector, mic, and livestream setup",owner:"ops",cost:25},
+      {phase:"BEFORE",name:"Prepare risk log for speaker cancellation",owner:"fin",cost:0},
+      {phase:"BEFORE",name:"Create intro script and Q&A questions",owner:"lead",cost:0},
+      {phase:"DURING",name:"Greet speakers and show them setup",owner:"ops",cost:0},
+      {phase:"DURING",name:"Manage check-in and seating flow",owner:"mkt",cost:0},
+      {phase:"DURING",name:"Moderate Q&A session",owner:"lead",cost:0},
+      {phase:"DURING",name:"Monitor time and keep event on schedule",owner:"lead",cost:0},
+      {phase:"AFTER",name:"Thank speaker with personal note + gift",owner:"lead",cost:30},
+      {phase:"AFTER",name:"Share recording / highlights on social",owner:"mkt",cost:0},
+      {phase:"AFTER",name:"Survey attendees for feedback",owner:"mkt",cost:0},
+      {phase:"AFTER",name:"Reconcile budget and file final report",owner:"fin",cost:0},
+      {phase:"AFTER",name:"Follow-up email to alumni network",owner:"mkt",cost:0},
+      {phase:"AFTER",name:"Archive lessons learned for next event",owner:"lead",cost:0},
+    ],
+    risks:[
+      {name:"Speaker cancels 48h before",like:"H",impact:"H",prevention:"Confirm speaker 1 week and 48h prior. Have backup speaker identified.",backup:"Activate backup speaker or convert to panel discussion"},
+      {name:"A/V equipment fails during talk",like:"M",impact:"H",prevention:"Full tech rehearsal day before. IT support on standby.",backup:"Switch to laptop speakers + printed slides"},
+      {name:"Low RSVP / poor attendance",like:"M",impact:"M",prevention:"Multi-channel promotion starting 3 weeks out",backup:"Open to public, partner with other departments"},
+      {name:"Speaker runs significantly over time",like:"M",impact:"M",prevention:"Share agenda and time limits with speaker in advance",backup:"Gracefully cut Q&A, thank speaker publicly"},
+      {name:"Catering no-show",like:"L",impact:"L",prevention:"Confirm 48h prior. Have backup vendor contact.",backup:"Remove refreshments, adjust budget"},
+      {name:"Room capacity issues",like:"L",impact:"M",prevention:"Track RSVPs and enforce room limit early",backup:"Set up overflow room with livestream"},
+      {name:"Recording/livestream fails",like:"M",impact:"L",prevention:"Test all tech day before",backup:"Have backup phone recording"},
+      {name:"Budget overrun on catering",like:"M",impact:"M",prevention:"Get fixed quotes, not estimates",backup:"Reduce headcount or simplify menu"},
+    ],
+    comms:[
+      {audience:"Confirmed Speaker(s)",message:"Logistics, timing, A/V needs, parking",channel:"Email + Call",when:"T-2 weeks & T-2 days",owner:"Lead"},
+      {audience:"Registered Students",message:"Event details, location, what to bring",channel:"Email / LMS",when:"T-3 days",owner:"Mkt"},
+      {audience:"Department / Faculty",message:"Invitation to attend, co-sponsorship ask",channel:"Email",when:"T-2 weeks",owner:"Lead"},
+      {audience:"Facilities / IT",message:"Room setup, A/V, parking request",channel:"Ticket + Email",when:"T-1 week",owner:"Ops"},
+      {audience:"Alumni Network",message:"Post-event highlights and recording link",channel:"LinkedIn / Newsletter",when:"T+2 days",owner:"Mkt"},
+    ],
+    surprises:[
+      {
+        title:"🎤 SPEAKER CANCELS — 24 HOURS BEFORE",
+        desc:"Your keynote speaker emails at 9pm: a family emergency requires them to cancel. 85 students are registered. The event is tomorrow at 6pm.",
+        choices:[
+          {label:"Activate your backup speaker (a local alumna you pre-contacted during risk planning).",quality:"good",pts:20,feedback:"Because your risk register listed this as High likelihood, you had a backup speaker's contact ready. She agrees to fill in. The event goes ahead with only a different speaker intro needed. PM planning saves the day."},
+          {label:"Convert the event to an open student networking + career panel with whoever shows up.",quality:"ok",pts:12,feedback:"Resourceful improvisation! The panel is less polished but students appreciate the networking. You should update your event communications with the new format immediately."},
+          {label:"Cancel the event entirely and issue a blanket apology email.",quality:"bad",pts:3,feedback:"85 students are disappointed, many had rearranged their schedules. A cancellation could have been avoided with a backup plan. This also damages your department's reputation for event quality."},
+        ],
+        crTitle:"Speaker Substitution - Emergency Replacement",
+        crImpact:"Scope: same topic, different presenter. Time: no delay. Cost: $0. Quality: slight reduction."
+      },
+      {
+        title:"📉 ATTENDANCE COLLAPSE",
+        desc:"With 72 hours until the event, only 12 of the 85 expected students have registered. Your success metric was 60+ attendees.",
+        choices:[
+          {label:"Execute your communication escalation plan: email all departments, post on all student channels, ask faculty to announce in class.",quality:"good",pts:18,feedback:"You hit 54 attendees — just below target but respectable. Your communication plan had escalation paths ready, and the multi-channel push worked. Document this as a lesson: start promotion earlier next time."},
+          {label:"Lower the success metric to 30 attendees and declare victory.",quality:"bad",pts:3,feedback:"Changing KPIs to meet reality — without a change request or stakeholder sign-off — is poor PM practice. Your advisor notices and marks the event as underdelivered."},
+          {label:"Offer extra credit incentive through faculty partners to drive last-minute registrations.",quality:"ok",pts:13,feedback:"Smart external leverage! You get 38 attendees. Not all come for the right reasons, but you hit a reasonable threshold. In the future, build faculty partnerships into the comms plan from week one."},
+        ],
+        crTitle:"Attendance Shortfall - Adjusted Success Metric",
+        crImpact:"Scope: unchanged. Time: unchanged. Cost: +$15 for extra promo printing. Quality: reduced reach."
+      }
+    ]
+  },
+  {
+    name: "Career Workshop",
+    budget: 150,
+    tasks: [
+      {phase:"BEFORE",name:"Define workshop curriculum and objectives",owner:"lead",cost:0},
+      {phase:"BEFORE",name:"Book classroom or computer lab",owner:"ops",cost:0},
+      {phase:"BEFORE",name:"Create workshop slides and handouts",owner:"lead",cost:10},
+      {phase:"BEFORE",name:"Print worksheets and name tags",owner:"ops",cost:12},
+      {phase:"BEFORE",name:"Promote via email and class announcements",owner:"mkt",cost:0},
+      {phase:"BEFORE",name:"Recruit 1–2 industry guests as reviewers",owner:"lead",cost:0},
+      {phase:"BEFORE",name:"Prepare budget breakdown",owner:"fin",cost:0},
+      {phase:"BEFORE",name:"Set up online RSVP form",owner:"mkt",cost:0},
+      {phase:"BEFORE",name:"Create risk register",owner:"fin",cost:0},
+      {phase:"DURING",name:"Set up room: tables, chairs, projector",owner:"ops",cost:0},
+      {phase:"DURING",name:"Welcome participants and set context",owner:"lead",cost:0},
+      {phase:"DURING",name:"Facilitate resume/cover letter activity",owner:"lead",cost:0},
+      {phase:"DURING",name:"Conduct mock interviews or peer reviews",owner:"lead",cost:0},
+      {phase:"DURING",name:"Distribute and collect feedback forms",owner:"mkt",cost:8},
+      {phase:"AFTER",name:"Tally feedback and key learning outcomes",owner:"lead",cost:0},
+      {phase:"AFTER",name:"Email participants with resource list",owner:"mkt",cost:0},
+      {phase:"AFTER",name:"Reconcile budget",owner:"fin",cost:0},
+      {phase:"AFTER",name:"Write team reflection",owner:"lead",cost:0},
+      {phase:"AFTER",name:"Archive materials for future workshops",owner:"ops",cost:0},
+      {phase:"AFTER",name:"Submit final report to advisor",owner:"lead",cost:0},
+    ],
+    risks:[
+      {name:"Low enrollment (<10 students)",like:"M",impact:"H",prevention:"Post across all channels 2 weeks out",backup:"Reach out personally to target students"},
+      {name:"Guest reviewer cancels",like:"M",impact:"M",prevention:"Confirm 48h in advance",backup:"Peer review substitute"},
+      {name:"Projector not available",like:"L",impact:"M",prevention:"Reserve AV equipment in advance",backup:"Printed slides as backup"},
+      {name:"Students unprepared (no resume draft)",like:"H",impact:"M",prevention:"Send prep instructions 1 week before",backup:"Provide template on the spot"},
+      {name:"Room double-booked",like:"L",impact:"H",prevention:"Confirm with facilities in writing",backup:"Use adjacent breakout rooms"},
+      {name:"Tech failure (Excel demo)",like:"M",impact:"M",prevention:"Test laptop day before",backup:"Use paper activity instead"},
+      {name:"Budget overrun on printing",like:"L",impact:"L",prevention:"Print double-sided, limit to essentials",backup:"Use digital handouts"},
+      {name:"Schedule overrun",like:"H",impact:"L",prevention:"Timebox each activity with visible timer",backup:"Cut optional activity at end"},
+    ],
+    comms:[
+      {audience:"Registered Students",message:"What to bring, workshop agenda",channel:"Email",when:"T-5 days",owner:"Lead"},
+      {audience:"Guest Reviewers",message:"What to expect, time commitment",channel:"Email + Call",when:"T-1 week",owner:"Lead"},
+      {audience:"Department / Career Center",message:"Co-promotion opportunity",channel:"Email",when:"T-2 weeks",owner:"Mkt"},
+      {audience:"Faculty",message:"Announcement to relevant classes",channel:"Email",when:"T-1 week",owner:"Mkt"},
+      {audience:"Participants (post-event)",message:"Resource list and next steps",channel:"Email",when:"T+1 day",owner:"Lead"},
+    ],
+    surprises:[
+      {
+        title:"📋 STUDENTS ARRIVE UNPREPARED",
+        desc:"The workshop starts and only 3 of 22 students brought a resume draft. Your activity is built around peer review of existing resumes.",
+        choices:[
+          {label:"Distribute your pre-made resume template (you prepared this as a backup in your risk register).",quality:"good",pts:18,feedback:"Your risk register listed 'students unprepared' as High likelihood. You prepared blank templates. Students complete them during the workshop and the peer review still happens. Full recovery — great PM foresight."},
+          {label:"Pivot to a live resume-building demo on the projector with students following along.",quality:"ok",pts:13,feedback:"Resourceful recovery! The session becomes more instructional than collaborative. Students leave with a draft. Slightly less peer interaction than planned, but a solid adaptation."},
+          {label:"Tell unprepared students to observe and only the 3 prepared students participate.",quality:"bad",pts:3,feedback:"19 students disengage and feel unwelcome. The workshop fails its inclusion and participation objectives. A backup plan for this likely scenario should have been ready."},
+        ],
+        crTitle:"Activity Substitution - Template Added",
+        crImpact:"Scope: activity modified. Time: +15 min. Cost: $5 printing. Quality: maintained."
+      },
+      {
+        title:"⏰ SCHEDULE OVERRUN",
+        desc:"You're 20 minutes into the mock interview section and realise you're running 35 minutes behind schedule. The room is booked by another group in 45 minutes.",
+        choices:[
+          {label:"Timebox remaining activities using visible timer; cut optional closing activity.",quality:"good",pts:20,feedback:"Excellent time management! You keep the room on schedule, finish 5 minutes early, and leave a great impression with Facilities. Students get the core learning. Cutting the optional activity was the right call."},
+          {label:"Ask participants to stay 30 extra minutes and continue past room booking.",quality:"bad",pts:4,feedback:"The next group arrives and conflict ensues. You're asked to leave mid-session. Students are embarrassed. A timebox plan and buffer in the schedule would have prevented this."},
+          {label:"Speed-run through remaining content at double pace without pausing for questions.",quality:"ok",pts:9,feedback:"You stay in the room but students are overwhelmed and retention suffers. A smarter cut of lower-priority activities would have been more effective than rushing everything."},
+        ],
+        crTitle:"Schedule Adjustment - Activity Shortened",
+        crImpact:"Scope: one activity removed. Time: on schedule. Cost: none. Quality: minor reduction."
+      }
+    ]
+  },
+  {
+    name: "Cultural Night / Game Night",
+    budget: 350,
+    tasks: [
+      {phase:"BEFORE",name:"Select cultural theme or game format",owner:"lead",cost:0},
+      {phase:"BEFORE",name:"Book event space (student lounge / hall)",owner:"ops",cost:0},
+      {phase:"BEFORE",name:"Source cultural food items or game equipment",owner:"fin",cost:120},
+      {phase:"BEFORE",name:"Design posters and digital invitations",owner:"mkt",cost:20},
+      {phase:"BEFORE",name:"Recruit student performers or hosts",owner:"lead",cost:0},
+      {phase:"BEFORE",name:"Arrange sound system and lighting",owner:"ops",cost:40},
+      {phase:"BEFORE",name:"Create event run sheet with timing",owner:"ops",cost:0},
+      {phase:"BEFORE",name:"Set up online RSVP and ticket (free)",owner:"mkt",cost:0},
+      {phase:"BEFORE",name:"Prepare risk register",owner:"fin",cost:0},
+      {phase:"BEFORE",name:"Confirm food safety and allergy notice",owner:"fin",cost:0},
+      {phase:"DURING",name:"Set up décor, tables, and activity zones",owner:"ops",cost:30},
+      {phase:"DURING",name:"Welcome guests and run check-in",owner:"mkt",cost:0},
+      {phase:"DURING",name:"Host MC segments and keep energy up",owner:"lead",cost:0},
+      {phase:"DURING",name:"Manage food station and refreshments",owner:"fin",cost:0},
+      {phase:"DURING",name:"Capture photos and social content",owner:"mkt",cost:0},
+      {phase:"AFTER",name:"Break down décor and clean venue",owner:"ops",cost:0},
+      {phase:"AFTER",name:"Post event photos on social media",owner:"mkt",cost:0},
+      {phase:"AFTER",name:"Reconcile final budget",owner:"fin",cost:0},
+      {phase:"AFTER",name:"Send feedback survey to attendees",owner:"mkt",cost:0},
+      {phase:"AFTER",name:"Write team reflection report",owner:"lead",cost:0},
+    ],
+    risks:[
+      {name:"Food allergen incident",like:"M",impact:"H",prevention:"Label all food with ingredients. Collect allergy info at RSVP.",backup:"Have first aid kit. Remove item immediately."},
+      {name:"Sound system failure",like:"M",impact:"H",prevention:"Full sound check 2h before event",backup:"Use portable Bluetooth speaker"},
+      {name:"Overcrowding beyond venue capacity",like:"H",impact:"H",prevention:"Hard RSVP cap at venue limit -10%",backup:"Turn away walk-ins, open overflow space"},
+      {name:"Performer cancels",like:"M",impact:"M",prevention:"Confirm performers 48h prior",backup:"Fill with playlist/slideshow + audience games"},
+      {name:"Cultural misrepresentation concern",like:"L",impact:"H",prevention:"Review content with cultural student groups",backup:"Publicly acknowledge feedback and correct"},
+      {name:"Budget overrun on food",like:"H",impact:"M",prevention:"Get quotes from 2 vendors; set max per item",backup:"Reduce variety, ask for donated items"},
+      {name:"Low turnout",like:"M",impact:"M",prevention:"Promote 3 weeks out; partner with cultural clubs",backup:"Extend open invitation closer to date"},
+      {name:"Venue setup delay",like:"L",impact:"M",prevention:"Confirm setup access 3h before start",backup:"Simplify décor plan, prioritize key zones"},
+    ],
+    comms:[
+      {audience:"Student Body",message:"Event announcement, free entry",channel:"IG/Flyers/LMS",when:"T-3 weeks",owner:"Mkt"},
+      {audience:"Cultural Student Groups",message:"Co-hosting opportunity, content review",channel:"Meeting + Email",when:"T-4 weeks",owner:"Lead"},
+      {audience:"Facilities",message:"Setup access time, AV requirements",channel:"Email + Ticket",when:"T-1 week",owner:"Ops"},
+      {audience:"Performers / Hosts",message:"Run sheet, timing, what to prepare",channel:"Group chat",when:"T-2 days",owner:"Lead"},
+      {audience:"Registrants",message:"Reminder, location details, what to expect",channel:"Email",when:"T-1 day",owner:"Mkt"},
+    ],
+    surprises:[
+      {
+        title:"🍽️ FOOD ALLERGEN CONCERN",
+        desc:"During the event, a student reports they may have eaten something containing a nut, and they feel unwell. They don't have their EpiPen with them.",
+        choices:[
+          {label:"Immediately activate emergency protocol: contact campus security, call campus health, remove the food item.",quality:"good",pts:20,feedback:"You respond decisively. Campus health arrives in 4 minutes. The student is fine and appreciates the swift response. Your risk plan had 'allergen incident' as Medium likelihood and you had a first aid kit and emergency contacts ready."},
+          {label:"Ask the student to sit down and wait to see if it gets worse before calling anyone.",quality:"bad",pts:0,feedback:"Critical error. Waiting on a potential allergic reaction is dangerous. The student required hospital care. This is a serious failure of duty of care. Always escalate medical incidents immediately."},
+          {label:"Announce over the mic that anyone with nut allergies should avoid one specific dish.",quality:"ok",pts:8,feedback:"Public announcement helps prevent further issues, but you should have already labeled all food and you still need to assist the affected student immediately. The delayed medical response is a concern."},
+        ],
+        crTitle:"Medical Incident - Food Item Removed",
+        crImpact:"Scope: one food station removed. Time: 10-min pause. Cost: $0. Quality: event continued safely."
+      },
+      {
+        title:"🔊 SOUND SYSTEM FAILURE",
+        desc:"The rented sound system stops working 30 minutes into the event. The MC can't be heard and the music has cut out. 80+ attendees are milling around.",
+        choices:[
+          {label:"Plug in your backup portable Bluetooth speaker (listed in your risk backup plan).",quality:"good",pts:18,feedback:"Your risk register had this covered! The portable speaker is loud enough for the space, and you pivot to a more intimate, lower-key format. Attendees barely notice. Great contingency thinking."},
+          {label:"Call the AV rental company and wait 45 minutes for a technician.",quality:"ok",pts:9,feedback:"The technician arrives but momentum is lost. 30% of attendees drift away during the wait. A backup resource in the room would have prevented the long gap."},
+          {label:"End the music portion and convert to a purely social mixer event.",quality:"ok",pts:10,feedback:"Adaptable thinking! The event loses some energy but guests continue networking. The change should be communicated quickly and positively by the MC to reframe expectations."},
+        ],
+        crTitle:"Equipment Failure - Format Adjustment",
+        crImpact:"Scope: music/performance segment shortened. Time: 20-min gap. Cost: $0. Quality: moderate impact."
+      }
+    ]
+  },
+  {
+    name: "Charity Fundraiser (Bake Sale)",
+    budget: 100,
+    tasks: [
+      {phase:"BEFORE",name:"Get permission to hold fundraiser on campus",owner:"lead",cost:0},
+      {phase:"BEFORE",name:"Choose charity partner and confirm 501c3 status",owner:"fin",cost:0},
+      {phase:"BEFORE",name:"Recruit bakers and set item list",owner:"ops",cost:0},
+      {phase:"BEFORE",name:"Book outdoor table / indoor kiosk location",owner:"ops",cost:0},
+      {phase:"BEFORE",name:"Design promotional materials",owner:"mkt",cost:15},
+      {phase:"BEFORE",name:"Create ingredient list and allergy labels",owner:"fin",cost:5},
+      {phase:"BEFORE",name:"Purchase packaging, bags, and signage",owner:"ops",cost:25},
+      {phase:"BEFORE",name:"Set up Square/cash box for payments",owner:"fin",cost:0},
+      {phase:"BEFORE",name:"Prepare risk register",owner:"fin",cost:0},
+      {phase:"DURING",name:"Set up table with organized display",owner:"ops",cost:0},
+      {phase:"DURING",name:"Engage passersby and explain charity",owner:"mkt",cost:0},
+      {phase:"DURING",name:"Handle all cash and card transactions",owner:"fin",cost:0},
+      {phase:"DURING",name:"Restock table as items sell",owner:"ops",cost:0},
+      {phase:"DURING",name:"Track real-time donation total",owner:"fin",cost:0},
+      {phase:"AFTER",name:"Count and reconcile all donations",owner:"fin",cost:0},
+      {phase:"AFTER",name:"Transfer funds to charity partner",owner:"fin",cost:0},
+      {phase:"AFTER",name:"Post total raised on social media",owner:"mkt",cost:0},
+      {phase:"AFTER",name:"Thank all bakers and volunteers",owner:"lead",cost:0},
+      {phase:"AFTER",name:"Write reflection report",owner:"lead",cost:0},
+      {phase:"AFTER",name:"Submit receipts and final budget report",owner:"fin",cost:0},
+    ],
+    risks:[
+      {name:"Campus policy violation",like:"L",impact:"H",prevention:"Get written approval from Student Affairs",backup:"Cancel and reschedule with proper approval"},
+      {name:"Low foot traffic at table location",like:"M",impact:"H",prevention:"Choose high-traffic area; promote location",backup:"Move table to busier area mid-event"},
+      {name:"Baker cancels with items",like:"H",impact:"M",prevention:"Get item commitment 5 days before",backup:"Purchase store-bought items at low cost"},
+      {name:"Items sell out too fast",like:"M",impact:"L",prevention:"Have backup batch with bakers on standby",backup:"Extend event with digital donation link"},
+      {name:"Cash handling error",like:"M",impact:"M",prevention:"Use Square card reader + double-count cash",backup:"Two-person cash box rule at all times"},
+      {name:"Food safety complaint",like:"L",impact:"H",prevention:"Require allergy labels; no unsafe items",backup:"Remove item, offer refund"},
+      {name:"Rain/weather (if outdoor)",like:"M",impact:"H",prevention:"Check forecast; book indoor backup",backup:"Move inside same day"},
+      {name:"Charity partner unresponsive",like:"L",impact:"M",prevention:"Confirm partner 2 weeks prior",backup:"Switch to campus food bank"},
+    ],
+    comms:[
+      {audience:"Student Affairs",message:"Permission and fundraiser scope",channel:"Meeting",when:"T-3 weeks",owner:"Lead"},
+      {audience:"Bakers/Volunteers",message:"What to make, quantity, delivery time",channel:"Group chat",when:"T-1 week",owner:"Ops"},
+      {audience:"Students / Campus",message:"Where, when, what cause",channel:"Flyers/IG",when:"T-5 days",owner:"Mkt"},
+      {audience:"Charity Partner",message:"Expected donation timeline",channel:"Email",when:"T-1 week & post-event",owner:"Fin"},
+      {audience:"Donors (post-event)",message:"Total raised, impact statement",channel:"Social/Email",when:"T+1 day",owner:"Mkt"},
+    ],
+    surprises:[
+      {
+        title:"🌧️ OUTDOOR TABLE SOAKED BY RAIN",
+        desc:"An unexpected rainstorm arrives an hour into your outdoor bake sale. Items are getting wet and foot traffic has vanished.",
+        choices:[
+          {label:"Activate your indoor backup location (cafeteria lobby, per your risk register).",quality:"good",pts:20,feedback:"Your risk plan identified weather as Medium likelihood. You had an indoor backup pre-approved with Facilities. Move takes 15 minutes. The sale continues and you raise $180. Excellent contingency execution."},
+          {label:"Pack up immediately and call it a day.",quality:"bad",pts:3,feedback:"You leave potential donations on the table (literally). An indoor backup location could have saved the event. Always have a weather contingency for outdoor events."},
+          {label:"Set up an impromptu table inside the nearest building without permission.",quality:"ok",pts:8,feedback:"You salvage some sales, but building management asks you to leave after 20 minutes. An approved backup location would have been legal and more effective."},
+        ],
+        crTitle:"Weather Disruption - Venue Change",
+        crImpact:"Scope: unchanged. Time: 15-min gap. Cost: $0. Quality: maintained after move."
+      },
+      {
+        title:"🧁 BAKER NO-SHOW WITH 40 ITEMS",
+        desc:"Your biggest contributor — responsible for 40 cupcakes — texts 2 hours before the sale: they're sick and can't bake. Your table is going to be half-empty.",
+        choices:[
+          {label:"Purchase backup store-bought items using your contingency budget (per risk backup plan).",quality:"good",pts:18,feedback:"Your risk register listed baker cancellation as High likelihood and you allocated $20 in backup budget. You buy two trays of cookies. Table looks full. Customers don't notice. Smart financial risk planning."},
+          {label:"Reduce the table display and lower the fundraising goal for the day.",quality:"ok",pts:10,feedback:"Honest and transparent, but you end up raising only $95 vs your $200 goal. A backup procurement plan would have maintained volume without significantly denting profit margins."},
+          {label:"Ask three friends to bake something in the next two hours.",quality:"ok",pts:11,feedback:"Resourceful! Two friends come through with cookies and brownies. You fill most of the gap. Next time, build a 'standby baker' list into your risk register so this is faster and more reliable."},
+        ],
+        crTitle:"Supply Shortfall - Backup Procurement",
+        crImpact:"Scope: item variety reduced. Cost: +$20 emergency spend. Time: none. Quality: maintained."
+      }
+    ]
+  },
+  {
+    name: "Trivia / Pitch Competition",
+    budget: 250,
+    tasks: [
+      {phase:"BEFORE",name:"Define competition format (trivia rounds / pitch tracks)",owner:"lead",cost:0},
+      {phase:"BEFORE",name:"Write 50+ trivia questions or design pitch rubric",owner:"lead",cost:0},
+      {phase:"BEFORE",name:"Book auditorium or large classroom",owner:"ops",cost:0},
+      {phase:"BEFORE",name:"Recruit judges or trivia hosts",owner:"lead",cost:0},
+      {phase:"BEFORE",name:"Source prizes for winners",owner:"fin",cost:80},
+      {phase:"BEFORE",name:"Design registration page and promotional assets",owner:"mkt",cost:15},
+      {phase:"BEFORE",name:"Set up scoring system (digital or paper)",owner:"ops",cost:20},
+      {phase:"BEFORE",name:"Arrange A/V, buzzer system or slide deck",owner:"ops",cost:30},
+      {phase:"BEFORE",name:"Create risk register",owner:"fin",cost:0},
+      {phase:"BEFORE",name:"Conduct judge/host briefing session",owner:"lead",cost:0},
+      {phase:"DURING",name:"Check in teams and distribute materials",owner:"ops",cost:0},
+      {phase:"DURING",name:"Run MC duties and keep energy high",owner:"lead",cost:0},
+      {phase:"DURING",name:"Tally and display scores in real time",owner:"ops",cost:0},
+      {phase:"DURING",name:"Handle rule disputes fairly",owner:"lead",cost:0},
+      {phase:"DURING",name:"Capture media and social content",owner:"mkt",cost:0},
+      {phase:"AFTER",name:"Present awards and celebrate winners",owner:"lead",cost:30},
+      {phase:"AFTER",name:"Collect post-event surveys",owner:"mkt",cost:0},
+      {phase:"AFTER",name:"Share scores and highlights online",owner:"mkt",cost:0},
+      {phase:"AFTER",name:"Reconcile budget",owner:"fin",cost:0},
+      {phase:"AFTER",name:"Write lessons learned report",owner:"lead",cost:0},
+    ],
+    risks:[
+      {name:"Judge cancels",like:"M",impact:"H",prevention:"Recruit one extra judge as backup",backup:"Shuffle panel, use faculty ad hoc"},
+      {name:"A/V / buzzer system failure",like:"M",impact:"H",prevention:"Full tech test day before",backup:"Use hand-raise system + paper scoring"},
+      {name:"Rule dispute escalates",like:"H",impact:"M",prevention:"Publish clear rules before competition",backup:"Designated rule arbiter with final call"},
+      {name:"Fewer teams than expected",like:"M",impact:"M",prevention:"Require paid/committed registration",backup:"Merge small teams, add consolation round"},
+      {name:"Prize procurement delayed",like:"L",impact:"M",prevention:"Order prizes 3 weeks early",backup:"Substitute with gift cards from local vendor"},
+      {name:"Scoring error",like:"M",impact:"H",prevention:"Double-check each round score with two counters",backup:"Announce corrections transparently"},
+      {name:"Schedule overrun",like:"H",impact:"M",prevention:"Strict timebox per round with visible timer",backup:"Skip tiebreaker round if needed"},
+      {name:"Budget overrun on prizes",like:"M",impact:"M",prevention:"Set prize budget cap early; get quotes",backup:"Reduce number of prize categories"},
+    ],
+    comms:[
+      {audience:"Competing Teams",message:"Rules, schedule, what to prepare",channel:"Email + Discord",when:"T-1 week",owner:"Lead"},
+      {audience:"Judges",message:"Rubric, schedule, expectations",channel:"Email + Call",when:"T-3 days",owner:"Lead"},
+      {audience:"Student Body",message:"Registration open, prizes, date/time",channel:"IG/Flyers/LMS",when:"T-3 weeks",owner:"Mkt"},
+      {audience:"Sponsors (if any)",message:"Brand placement, attendance expected",channel:"Email + Meeting",when:"T-2 weeks",owner:"Fin"},
+      {audience:"Participants (post-event)",message:"Final standings, highlights, thank you",channel:"Email/Social",when:"T+1 day",owner:"Mkt"},
+    ],
+    surprises:[
+      {
+        title:"⚖️ SCORING DISPUTE ERUPTS",
+        desc:"In round 3, two teams simultaneously give the correct answer. Both claim the point. Their supporters are arguing loudly and the room is getting tense.",
+        choices:[
+          {label:"Invoke your pre-published tiebreaker rule (both teams get half a point) and move on.",quality:"good",pts:20,feedback:"Because you published clear rules before the event, you can enforce them without bias. Both teams accept the ruling. The room settles within 60 seconds. This is exactly what pre-defined governance is for."},
+          {label:"Award both teams the full point to keep the peace.",quality:"ok",pts:10,feedback:"Conflict resolved, but the integrity of your scoring system is now unclear. Other teams notice and question future calls. Clear rules enforce themselves — arbitrary calls erode trust."},
+          {label:"Hold a 10-minute rules committee meeting to discuss the dispute.",quality:"bad",pts:3,feedback:"The pause kills event momentum. Other teams lose interest. A 10-minute interruption for a 1-point dispute is a poor use of everyone's time. Pre-defined rules should cover this instantly."},
+        ],
+        crTitle:"Rule Clarification - Tie Protocol Invoked",
+        crImpact:"Scope: unchanged. Time: 2-min delay. Cost: none. Quality: maintained."
+      },
+      {
+        title:"🏆 PRIZE SHIPMENT DELAYED",
+        desc:"The morning of the competition, you learn your prize shipment (trophies + gift cards) hasn't arrived and won't come until tomorrow.",
+        choices:[
+          {label:"Call a local restaurant and coffeeshop to donate gift cards as substitute prizes (your backup plan).",quality:"good",pts:18,feedback:"Your risk register had this scenario and you pre-identified local sponsors. Both agree in 30 minutes. You have prizes by 4pm. Competitors appreciate the local flavor. Great vendor relationship management."},
+          {label:"Announce that prizes will be mailed next week and proceed with the event.",quality:"ok",pts:11,feedback:"Honest communication. Most participants accept it but excitement at the award ceremony is lower. Next time, get prizes 2 weeks early and include a buffer in the procurement timeline."},
+          {label:"Cancel the awards ceremony entirely and just announce winners by email.",quality:"bad",pts:4,feedback:"Participants came for the competition experience, including the ceremony. Eliminating it removes a key deliverable from your event scope. Even improvised prizes are better than none."},
+        ],
+        crTitle:"Prize Procurement Failure - Substitute Sourced",
+        crImpact:"Scope: prize format changed. Time: none. Cost: $0 (donated). Quality: maintained."
+      }
+    ]
+  }
+];
+
+// ===== STATE =====
+let state = {
+  selectedEvent: null,
+  roles: {},
+  tasksChecked: {},
+  budgetSpent: 0,
+  riskScore: 0,
+  simChoices: [],
+  crLog: [],
+  scores: { summary:0, tasks:0, budget:0, risk:0, comms:0, sim:0, reflection:0 },
+  costSavingsApplied: 0
+};
+
+function updateHUD() {
+  const ev = EVENTS[state.selectedEvent] || null;
+  document.getElementById('hud-budget').textContent = ev ? `$${state.budgetSpent} / $${ev.budget}` : '$0 / $500';
+  const riskLevel = state.riskScore < 2 ? 'LOW' : state.riskScore < 4 ? 'MEDIUM' : 'HIGH';
+  document.getElementById('hud-risk').textContent = `Risk: ${riskLevel}`;
+  const total = Object.values(state.scores).reduce((a,b)=>a+b,0);
+  document.getElementById('hud-score').textContent = `${total} pts`;
+}
+
+function goTo(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+  const phaseMap = {'screen-intro':'INTRO','screen-setup':'SETUP','screen-tasks':'TASKS','screen-budget':'BUDGET','screen-risk':'RISK','screen-comms':'COMMS','screen-sim':'SIMULATION','screen-results':'COMPLETE'};
+  document.getElementById('hud-phase').textContent = phaseMap[id] || '';
+}
+
+function selectEvent(idx) {
+  state.selectedEvent = idx;
+  document.querySelectorAll('.event-btn').forEach((b,i) => {
+    b.classList.toggle('selected', i === idx);
+  });
+  state.scores.summary = 25;
+  updateHUD();
+}
+
+function startSim() {
+  if (state.selectedEvent === null) { alert('Please select an event type first.'); return; }
+  const lead = document.getElementById('role-lead').value.trim();
+  state.roles = {
+    lead: lead || 'Project Lead',
+    ops: document.getElementById('role-ops').value.trim() || 'Ops Lead',
+    mkt: document.getElementById('role-mkt').value.trim() || 'Mkt Lead',
+    fin: document.getElementById('role-fin').value.trim() || 'Finance Lead',
+  };
+  buildTaskScreen();
+  buildBudgetScreen();
+  buildRiskScreen();
+  buildCommsScreen();
+  buildSimScreen();
+  goTo('screen-tasks');
+}
+
+// ===== TASKS =====
+function buildTaskScreen() {
+  const ev = EVENTS[state.selectedEvent];
+  const phases = ['BEFORE','DURING','AFTER'];
+  let html = '';
+  phases.forEach(ph => {
+    html += `<div class="task-phase-header">${ph} Event</div>`;
+    ev.tasks.forEach((t, i) => {
+      if (t.phase !== ph) return;
+      const roleLabel = state.roles[t.owner] || t.owner.toUpperCase();
+      const costLabel = t.cost > 0 ? `$${t.cost}` : '';
+      html += `<div class="task-row" id="task-${i}" onclick="toggleTask(${i})">
+        <div class="task-check" id="check-${i}">✓</div>
+        <div class="task-name">${t.name}</div>
+        ${costLabel ? `<div class="task-cost">${costLabel}</div>` : ''}
+        <div class="task-owner">${roleLabel}</div>
+      </div>`;
+    });
+  });
+  document.getElementById('task-list').innerHTML = html;
+  updateTaskProgress();
+}
+
+function toggleTask(i) {
+  state.tasksChecked[i] = !state.tasksChecked[i];
+  const row = document.getElementById(`task-${i}`);
+  const check = document.getElementById(`check-${i}`);
+  row.classList.toggle('done', state.tasksChecked[i]);
+  check.textContent = state.tasksChecked[i] ? '✓' : '';
+  const ev = EVENTS[state.selectedEvent];
+  const t = ev.tasks[i];
+  if (state.tasksChecked[i]) state.budgetSpent += t.cost;
+  else state.budgetSpent -= t.cost;
+  updateTaskProgress();
+  updateHUD();
+}
+
+function updateTaskProgress() {
+  const ev = EVENTS[state.selectedEvent];
+  const total = ev.tasks.length;
+  const done = Object.values(state.tasksChecked).filter(Boolean).length;
+  const pct = Math.round((done/total)*100);
+  document.getElementById('task-progress').style.width = pct + '%';
+  document.getElementById('task-count').textContent = `${done} / ${total} tasks complete`;
+  const taskScore = Math.min(70, Math.round((done/Math.max(20,total))*70));
+  state.scores.tasks = taskScore;
+  updateHUD();
+}
+
+// ===== BUDGET =====
+function buildBudgetScreen() {
+  const ev = EVENTS[state.selectedEvent];
+  const costItems = ev.tasks.filter(t => t.cost > 0);
+  const baseTotal = costItems.reduce((s,t) => s+t.cost, 0);
+  const limit = ev.budget;
+
+  let rows = costItems.map(t =>
+    `<tr><td>${t.name}</td><td class="mono">$${t.cost}</td><td>Student fund / club budget</td><td>Estimated</td></tr>`
+  ).join('');
+  rows += `<tr class="total-row"><td><strong>Projected Total</strong></td><td class="mono">$${baseTotal}</td><td>—</td><td class="${baseTotal<=limit?'ok':'over'}">${baseTotal<=limit?'✓ Under budget':'⚠ Over budget'}</td></tr>`;
+
+  document.getElementById('budget-panel').innerHTML = `
+    <div class="flex flex-between mt-8 mb-8">
+      <div class="text-sm text-muted">Event budget: <span class="mono text-accent">$${limit}</span></div>
+      <div class="text-sm text-muted">Projected spend: <span class="mono ${baseTotal<=limit?'':''}">$${baseTotal}</span></div>
+    </div>
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:8px;overflow:hidden;">
+      <table class="budget-table"><thead><tr><th>Item</th><th>Est. Cost</th><th>Funding Source</th><th>Notes</th></tr></thead>
+      <tbody>${rows}</tbody></table>
+    </div>`;
+
+  // Cost saving choices
+  const savings = [
+    {label:"Borrow A/V equipment from campus IT instead of renting.",save:25,pts:5},
+    {label:"Partner with student union to share printing costs 50/50.",save:15,pts:5},
+    {label:"Use digital-only promotion (no printed flyers).",save:20,pts:4},
+    {label:"Request food donations from local businesses.",save:30,pts:6},
+    {label:"Reuse signage from a previous event with updated inserts.",save:20,pts:4},
+  ];
+  let shtml = '<div class="choice-list" id="savings-list">';
+  savings.forEach((s, i) => {
+    shtml += `<button class="choice-btn" id="save-btn-${i}" onclick="applySaving(${i},${s.save},${s.pts},'${s.label.replace(/'/g,"\\'")}')">💡 ${s.label} <span style="color:var(--accent3);font-family:var(--mono);float:right">Save $${s.save}</span></button>`;
+  });
+  shtml += '</div>';
+  document.getElementById('cost-saving-choices').innerHTML = shtml;
+  updateHUD();
+}
+
+let savingsUsed = {};
+function applySaving(i, save, pts, label) {
+  if (savingsUsed[i]) return;
+  savingsUsed[i] = true;
+  state.budgetSpent = Math.max(0, state.budgetSpent - save);
+  state.scores.budget = Math.min(35, (state.scores.budget||0) + pts);
+  document.getElementById(`save-btn-${i}`).classList.add('selected-good');
+  document.getElementById(`save-btn-${i}`).disabled = true;
+  updateHUD();
+}
+
+// ===== RISK =====
+function buildRiskScreen() {
+  const ev = EVENTS[state.selectedEvent];
+  let html = '';
+  ev.risks.forEach((r, i) => {
+    html += `<div class="risk-item">
+      <div>
+        <div class="risk-name">${r.name}</div>
+        <div class="risk-desc">🛡 <strong>Prevention:</strong> ${r.prevention}<br/>⚡ <strong>Backup:</strong> ${r.backup}</div>
+      </div>
+      <div><div class="badge ${r.like}">Like: ${r.like}</div></div>
+      <div><div class="badge ${r.impact}">Impact: ${r.impact}</div></div>
+    </div>`;
+    if (r.like === 'H') {
+      html += `<div style="margin:-4px 0 10px 16px;display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="choice-btn" style="flex:1;min-width:200px;" onclick="mitigateRisk(${i},'accept','this-btn-a${i}')">⚠️ Accept this risk as-is</button>
+        <button class="choice-btn" style="flex:1;min-width:200px;" onclick="mitigateRisk(${i},'mitigate','this-btn-m${i}')">✅ Apply the prevention plan now</button>
+      </div>`;
+    }
+  });
+  document.getElementById('risk-panel').innerHTML = html;
+  state.scores.risk = 30; // base
+}
+
+function mitigateRisk(i, action, btnId) {
+  if (action === 'mitigate') {
+    state.scores.risk = Math.min(50, (state.scores.risk||30) + 5);
+    state.riskScore = Math.max(0, state.riskScore - 1);
+  } else {
+    state.riskScore += 1;
+  }
+  document.querySelectorAll(`[onclick*="mitigateRisk(${i},"]`).forEach(b => {
+    b.disabled = true;
+    if (b.getAttribute('onclick').includes(`'${action}'`)) b.classList.add('selected-good');
+    else b.classList.add('selected-bad');
+  });
+  updateHUD();
+}
+
+// ===== COMMS =====
+function buildCommsScreen() {
+  const ev = EVENTS[state.selectedEvent];
+  let html = `<div class="comms-row header"><div>Audience</div><div>Message</div><div>Channel</div><div>Owner</div></div>`;
+  ev.comms.forEach(c => {
+    html += `<div class="comms-row"><div>${c.audience}</div><div>${c.message}</div><div><span class="badge M">${c.channel}</span></div><div>${c.owner}</div></div>`;
+  });
+  document.getElementById('comms-panel').innerHTML = html;
+  state.scores.comms = 30;
+}
+
+// ===== SIMULATION =====
+let simAnswered = 0;
+function buildSimScreen() {
+  const ev = EVENTS[state.selectedEvent];
+  let html = '';
+  ev.surprises.forEach((s, si) => {
+    html += `<div class="sim-card" id="sim-card-${si}">
+      <h2>${s.title}</h2>
+      <div class="event-desc">${s.desc}</div>
+      <div class="choice-list" id="sim-choices-${si}">
+        ${s.choices.map((c,ci) => `<button class="choice-btn" onclick="simChoose(${si},${ci})">${c.label}</button>`).join('')}
+      </div>
+      <div id="sim-feedback-${si}"></div>
+    </div>`;
+  });
+  document.getElementById('sim-events').innerHTML = html;
+}
+
+function simChoose(si, ci) {
+  const ev = EVENTS[state.selectedEvent];
+  const surprise = ev.surprises[si];
+  const choice = surprise.choices[ci];
+
+  // Disable all buttons in this card
+  document.querySelectorAll(`#sim-choices-${si} .choice-btn`).forEach((b, i) => {
+    b.disabled = true;
+    if (i === ci) {
+      b.classList.add(choice.quality === 'good' ? 'selected-good' : choice.quality === 'bad' ? 'selected-bad' : 'selected-ok');
+    }
+  });
+
+  // Show feedback
+  document.getElementById(`sim-feedback-${si}`).innerHTML =
+    `<div class="feedback-box ${choice.quality === 'good' ? 'good' : choice.quality === 'bad' ? 'bad' : 'ok'}">
+      ${choice.quality === 'good' ? '✅' : choice.quality === 'bad' ? '❌' : '⚠️'} ${choice.feedback}
+      <div class="mt-8 mono text-sm">+${choice.pts} points</div>
+    </div>`;
+
+  // Log CR
+  if (choice.quality !== 'bad') {
+    state.crLog.push({title: surprise.crTitle, impact: surprise.crImpact});
+  }
+
+  state.scores.sim = (state.scores.sim||0) + choice.pts;
+  simAnswered++;
+  if (simAnswered >= ev.surprises.length) {
+    document.getElementById('sim-finish-btn').style.display = 'inline-block';
+  }
+  updateHUD();
+}
+
+// ===== RESULTS =====
+function buildResults() {
+  state.scores.reflection = 20;
+  const cats = [
+    {key:'summary', label:'Event Summary', max:25, color:'var(--accent)'},
+    {key:'tasks',   label:'Scope & Tasks', max:70, color:'var(--accent3)'},
+    {key:'budget',  label:'Budget Plan',   max:35, color:'var(--gold)'},
+    {key:'risk',    label:'Risk Register', max:50, color:'var(--accent2)'},
+    {key:'comms',   label:'Comms Plan',    max:30, color:'var(--accent)'},
+    {key:'sim',     label:'Tabletop Sim',  max:40, color:'var(--accent2)'},
+    {key:'reflection', label:'Reflection', max:20, color:'var(--muted)'},
+  ];
+  let html = '';
+  cats.forEach(c => {
+    const pts = state.scores[c.key] || 0;
+    html += `<div class="score-item">
+      <div class="pts" style="color:${c.color}">${pts}</div>
+      <div style="font-size:0.6rem;color:var(--muted);font-family:'Space Mono',monospace;margin-top:2px;">/ ${c.max}</div>
+      <div class="label">${c.label}</div>
+    </div>`;
+  });
+  document.getElementById('score-breakdown').innerHTML = html;
+
+  const total = Object.values(state.scores).reduce((a,b)=>a+b,0);
+  document.getElementById('total-score-display').textContent = total;
+
+  let grade, gcolor;
+  if (total >= 225) { grade = 'A — Outstanding PM!'; gcolor = 'var(--accent3)'; }
+  else if (total >= 200) { grade = 'B — Solid Project Manager'; gcolor = 'var(--accent)'; }
+  else if (total >= 165) { grade = 'C — Developing PM Skills'; gcolor = 'var(--gold)'; }
+  else { grade = 'D — Needs Improvement'; gcolor = 'var(--accent2)'; }
+
+  document.getElementById('grade-badge').innerHTML = `<span style="display:inline-block;padding:8px 24px;border-radius:6px;border:2px solid ${gcolor};color:${gcolor};font-size:1rem;font-weight:700;">${grade}</span>`;
+
+  if (state.crLog.length > 0) {
+    let crhtml = `<div class="section-title">Change Requests Logged</div>`;
+    state.crLog.forEach(cr => {
+      crhtml += `<div class="cr-box">
+        <h4>📋 Change Request</h4>
+        <div class="cr-field"><span class="key">Change Title</span><span class="val">${cr.title}</span></div>
+        <div class="cr-field"><span class="key">Date</span><span class="val">During simulation</span></div>
+        <div class="cr-field"><span class="key">Requested By</span><span class="val">${state.roles.lead}</span></div>
+        <div class="cr-field"><span class="key">Impact</span><span class="val">${cr.impact}</span></div>
+        <div class="cr-field"><span class="key">Decision</span><span class="val">Approved ✓</span></div>
+      </div>`;
+    });
+    document.getElementById('cr-summary').innerHTML = crhtml;
+  }
+}
+
+// Override goTo for results screen
+const _origGoTo = goTo;
+function goTo(id) {
+  _origGoTo(id);
+  if (id === 'screen-results') buildResults();
+}
+
+function restartGame() {
+  state = { selectedEvent:null, roles:{}, tasksChecked:{}, budgetSpent:0, riskScore:0, simChoices:[], crLog:[], scores:{summary:0,tasks:0,budget:0,risk:0,comms:0,sim:0,reflection:0}, costSavingsApplied:0 };
+  savingsUsed = {};
+  simAnswered = 0;
+  document.querySelectorAll('.event-btn').forEach(b => b.classList.remove('selected'));
+  ['role-lead','role-ops','role-mkt','role-fin'].forEach(id => document.getElementById(id).value = '');
+  updateHUD();
+  goTo('screen-intro');
+}
+
+updateHUD();
+</script>
+</body>
+</html>
